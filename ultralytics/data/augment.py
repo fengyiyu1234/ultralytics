@@ -20,10 +20,37 @@ from ultralytics.utils.instance import Instances
 from ultralytics.utils.metrics import bbox_ioa
 from ultralytics.utils.ops import segment2box, xywh2xyxy, xyxyxyxy2xywhr
 from ultralytics.utils.torch_utils import TORCHVISION_0_10, TORCHVISION_0_11, TORCHVISION_0_13
+import albumentations as A
+from albumentations.core.transforms_interface import ImageOnlyTransform
 
 DEFAULT_MEAN = (0.0, 0.0, 0.0)
 DEFAULT_STD = (1.0, 1.0, 1.0)
 
+class MicroChannelShift(ImageOnlyTransform):
+        """
+        专门为显微镜红绿通道错位设计的增强。
+        """
+        def __init__(self, max_shift=5, p=0.5):
+            super().__init__(p=p)
+            self.max_shift = max_shift
+
+        def apply(self, img, **params):
+            if img.shape[2] < 2:  # 如果不是多通道图则跳过
+                return img
+            
+            img = img.copy()
+            dx = np.random.randint(-self.max_shift, self.max_shift + 1)
+            dy = np.random.randint(-self.max_shift, self.max_shift + 1)
+            
+            chan = np.random.choice([1, 2])
+            img[:, :, chan] = np.roll(img[:, :, chan], shift=(dy, dx), axis=(0, 1))
+            
+            # 边缘填充为 0，避免 roll 带来的环绕干扰
+            if dy > 0: img[:dy, :, chan] = 0
+            elif dy < 0: img[dy:, :, chan] = 0
+            if dx > 0: img[:, :dx, chan] = 0
+            elif dx < 0: img[:, dx:, chan] = 0
+            return img
 
 class BaseTransform:
     """Base class for image transformations in the Ultralytics library.
@@ -1870,13 +1897,14 @@ class Albumentations:
             # Transforms, use custom transforms if provided, otherwise use defaults
             T = (
                 [
-                    A.Blur(p=0.01),
-                    A.MedianBlur(p=0.01),
-                    A.ToGray(p=0.01),
-                    A.CLAHE(p=0.01),
+                    A.Blur(p=0.1),
+                    A.MedianBlur(p=0.1),
+                    A.ToGray(p=0),
+                    A.CLAHE(p=0.05),
                     A.RandomBrightnessContrast(p=0.0),
-                    A.RandomGamma(p=0.0),
+                    A.RandomGamma(p=0.05),
                     A.ImageCompression(quality_range=(75, 100), p=0.0),
+                    MicroChannelShift(max_shift=10, p=0.2),
                 ]
                 if transforms is None
                 else transforms
