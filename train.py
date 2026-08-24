@@ -1,11 +1,13 @@
-from ultralytics import YOLO
 import os
+#nohup python train.py > cd3.log 2>&1 &
+
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
-model = YOLO('/home/fyu7/My_project/YOLO/models/yolo26m.pt')
-#model.train(data='coco.yaml', epochs=10)
+import matplotlib
+matplotlib.use("Agg")
 
-# for param in model.model.model[0:5].parameters():
-#     param.requires_grad = False
+from ultralytics import YOLO
 
-model.train(cfg='/home/fyu7/My_project/YOLO/MADM/ultralytics/train_config_madm.yaml')
+model = YOLO('/home/fyu7/My_project/YOLO/models/yolo26l.pt')
+
+model.train(cfg='/home/fyu7/My_project/YOLO/MADM/ultralytics/train_config_cd3.yaml')

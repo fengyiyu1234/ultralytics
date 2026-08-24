@@ -35,10 +35,15 @@ def imread(filename: str, flags: int = cv2.IMREAD_COLOR) -> np.ndarray | None:
     file_bytes = np.fromfile(filename, np.uint8)
     if filename.endswith((".tiff", ".tif")):
         success, frames = cv2.imdecodemulti(file_bytes, cv2.IMREAD_UNCHANGED)
-        if success:
-            # Handle multi-frame TIFFs and color images
-            return frames[0] if len(frames) == 1 and frames[0].ndim == 3 else np.stack(frames, axis=2)
-        return None
+        if not success:
+            return None
+        if len(frames) > 1:
+            return np.stack(frames, axis=2)  # multi-frame TIFF, one channel per frame
+        frame = frames[0]
+        if frame.ndim != 2:
+            return frame  # already a color image
+        # Single-page grayscale TIFF: match cv2.imdecode's behavior for the requested flags
+        return frame[..., None] if flags == cv2.IMREAD_GRAYSCALE else cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
     else:
         im = cv2.imdecode(file_bytes, flags)
         # Fallback for formats OpenCV imdecode may not support (AVIF, HEIC)

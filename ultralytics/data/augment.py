@@ -1897,14 +1897,29 @@ class Albumentations:
             # Transforms, use custom transforms if provided, otherwise use defaults
             T = (
                 [
-                    A.Blur(p=0.1),
-                    A.MedianBlur(p=0.1),
-                    A.ToGray(p=0),
-                    A.CLAHE(p=0.05),
-                    A.RandomBrightnessContrast(p=0.0),
-                    A.RandomGamma(p=0.05),
-                    A.ImageCompression(quality_range=(75, 100), p=0.0),
-                    MicroChannelShift(max_shift=10, p=0.2),
+                    #MicroChannelShift(max_shift=10, p=0.1),
+                    A.CLAHE(p=0.2),
+                    A.RandomBrightnessContrast(p=0.2),
+                    A.RandomGamma(p=0.2),
+
+                    A.OneOf([
+                                A.Blur(blur_limit=5, p=1.0),
+                                A.MedianBlur(blur_limit=5, p=1.0),
+                                A.GaussianBlur(blur_limit=(5, 5), p=1.0),
+                            ], p=0.1),
+
+                     A.OneOf([
+                         A.Morphological(operation='erosion', scale=(3, 3), p=1.0),
+                         A.Morphological(operation='dilation', scale=(3, 3), p=1.0),
+                     ], p=0.1),
+
+                    A.GaussNoise(std_range=(0.01, 0.05), p=0.05),
+
+                    A.OneOf([
+                        A.Sharpen(alpha=(0.2, 0.5), lightness=(0.5, 1.0), p=1.0),
+                        A.UnsharpMask(blur_limit=(3, 5), alpha=(0.2, 0.5), threshold=10, p=1.0),
+                    ], p=0.05),
+
                 ]
                 if transforms is None
                 else transforms
